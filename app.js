@@ -10,7 +10,8 @@ function paint(el,frame){
  const y=frame.rows===1?0:100*row/(frame.rows-1);
  el.style.backgroundSize='200% '+(frame.rows*100)+'%';
  el.style.backgroundPosition=column+'% '+y+'%';
- el.style.backgroundImage=art[frame.art]?'url("'+art[frame.art]+'")':'none';
+ const imageUrl=art[frame.art] || ("assets/"+frame.art+".webp");
+ el.style.backgroundImage='url("'+imageUrl+'")';
 }
 function create(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el}
 function home(){
