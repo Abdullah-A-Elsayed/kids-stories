@@ -8,4 +8,15 @@ The app uses plain HTML, CSS and JavaScript. No backend or account is required.
 
 Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.
 
-New stories will be added incrementally.
+Live site: https://abdullah-a-elsayed.github.io/kids-stories/
+
+## Story assets and performance
+
+- `assets/thumbs/<story-id>.webp`: lightweight 240×160 cover thumbnails, lazy-loaded by the library.
+- `assets/scenes/<story-id>-01.webp`, etc.: one independently compressed WebP per scene.
+- `stories.js`: metadata, thumbnail path, and each scene's title, narration, and image path.
+- `app.js`: only the active scene is requested; no full-story image preload. Browser caching handles revisits. Direct story links skip loading the library's thumbnails until the visitor returns to the library.
+
+To add a story, create its thumbnail and scene WebPs and append its story object in `stories.js`. Do not embed images in JavaScript or reuse full contact sheets for cover images. Bump the asset-version query in `index.html` when releasing a new app/data/style version.
+
+Legacy sprite files are retained in the repository for cached versions of the old site and as source artwork, but are no longer referenced by the current application.

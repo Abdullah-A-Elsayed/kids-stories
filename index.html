@@ -6,13 +6,9 @@
 <meta name="theme-color" content="#fff9e8">
 <meta name="description" content="حواديت مصورة للأطفال باللغة العربية المصرية.">
 <title>حواديت قبل النوم</title>
-<link rel="stylesheet" href="style.css">
-<script defer src="assets/lion-original.js"></script>
-<script defer src="assets/lion-extra.js"></script>
-<script defer src="assets/hare.js"></script>
-<script defer src="assets/crow.js"></script>
-<script defer src="stories.js"></script>
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script defer src="stories.js?v=3"></script>
+<script defer src="app.js?v=3"></script>
 </head>
 <body>
 <div class="shell">
@@ -28,7 +24,7 @@
 <section id="reader" class="reader" hidden aria-label="قارئ الحدوتة">
  <div class="reader-top"><a href="#" class="back-link">‹ كل الحواديت</a><h1 id="storyName"></h1><span id="sceneCount" class="scene-count"></span></div>
  <article class="book">
-  <button id="scene" type="button" class="scene" aria-label="المشهد التالي"><span id="tapLabel" class="tap-label">اضغط على الرسمة</span></button>
+  <button id="scene" type="button" class="scene" aria-label="المشهد التالي"><span id="sceneMedia" class="scene-media" aria-hidden="true"></span><span id="sceneStatus" class="scene-status" hidden>جاري تحميل الرسمة…</span><span id="tapLabel" class="tap-label">اضغط على الرسمة</span></button>
   <div class="story-copy" aria-live="polite" aria-atomic="true"><h2 id="sceneTitle"></h2><p id="sceneText"></p></div>
  </article>
  <nav class="reader-controls" aria-label="التنقل في الحدوتة">
