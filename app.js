@@ -20,23 +20,39 @@ function loadScene(frame){
 }
 function create(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el}
 function home(){
- active=null;loadedScenePath=null;$('sceneMedia').replaceChildren();$('sceneStatus').hidden=true;
+ active=null;document.body.classList.remove('reading');loadedScenePath=null;$('sceneMedia').replaceChildren();$('sceneStatus').hidden=true;
  if(!cardsReady){renderCards();cardsReady=true}
  $('library').hidden=false;$('reader').hidden=true;document.title='حواديت قبل النوم';
 }
 function renderCards(){
- $('storyGrid').replaceChildren();
- for(const story of stories){
-  const a=create('a','story-card');a.href='#'+story.id+'/1';
-  const image=create('img','card-image');image.alt='';image.width=240;image.height=160;image.loading='lazy';image.decoding='async';image.src=story.thumbnail;
-  const body=create('div','card-copy');body.append(create('h2','',story.title),create('p','',story.description));
-  const foot=create('div','card-bottom');foot.append(create('span','card-count',ar(story.scenes.length)+' مشاهد'),create('span','card-button','اقرأ الحدوتة'));
-  body.append(foot);a.append(image,body);$('storyGrid').append(a);
+ const root=$('storyGrid'),nav=$('categoryNav');root.replaceChildren();nav.replaceChildren();
+ const categories=[
+  {id:'islamic',title:'قصص إسلامية',description:'حواديت من السنة الصحيحة، كل حدوتة بتعلمنا خلق جميل.',featured:true},
+  {id:'animals',title:'حواديت الحيوانات',description:'مغامرات مع أصحابنا من عالم الحيوانات.'},
+  {id:'life',title:'حواديت من الحياة',description:'مواقف صغيرة نتعلم منها دروس كبيرة.'}
+ ];
+ for(const category of categories){
+  const items=stories.filter(s=>s.category===category.id||(category.id==='life'&&!categories.some(c=>c.id===s.category)));
+  if(!items.length)continue;
+  const section=create('section','story-section'+(category.featured?' featured-section':''));section.id='category-'+category.id;
+  const heading=create('div','section-heading');const h=create('h2','',category.title);h.id=section.id+'-title';heading.append(h,create('p','',category.description));section.setAttribute('aria-labelledby',h.id);
+  const button=create('button','category-link'+(category.featured?' featured-link':''),category.title);button.type='button';button.addEventListener('click',()=>section.scrollIntoView({behavior:'smooth',block:'start'}));nav.append(button);
+  const grid=create('div','story-grid');
+  for(const story of items){
+   const a=create('a','story-card');a.href='#'+story.id+'/1';
+   const image=create('img','card-image');image.alt='';image.width=240;image.height=160;image.loading='lazy';image.decoding='async';image.src=story.thumbnail;
+   const body=create('div','card-copy');
+   if(story.virtue)body.append(create('span','virtue-chip',story.virtue));
+   body.append(create('h3','',story.title),create('p','',story.description));
+   const foot=create('div','card-bottom');foot.append(create('span','card-count',ar(story.scenes.length)+' مشاهد'),create('span','card-button','اقرأ الحدوتة'));
+   body.append(foot);a.append(image,body);grid.append(a);
+  }
+  section.append(heading,grid);root.append(section);
  }
 }
 function show(story,i){
  const firstOpen=active!==story;active=story;page=Math.max(0,Math.min(story.scenes.length-1,i));
- $('library').hidden=true;$('reader').hidden=false;
+ $('library').hidden=true;$('reader').hidden=false;document.body.classList.add('reading');
  if(firstOpen){
   $('progress').replaceChildren();
   story.scenes.forEach((s,index)=>{const b=create('button','step');b.type='button';b.setAttribute('aria-label','المشهد '+ar(index+1)+': '+s.title);b.addEventListener('click',()=>go(index));$('progress').append(b)});
@@ -47,6 +63,10 @@ function show(story,i){
  loadScene(frame);$('scene').setAttribute('aria-label',frame.title+'؛ '+(last?'إعادة الحدوتة':'المشهد التالي'));
  $('tapLabel').textContent=last?'اضغط للبدء من جديد':'اضغط على الرسمة';
  $('sceneTitle').textContent=frame.title;$('sceneText').textContent=frame.text;
+ $('readerVirtue').hidden=!story.virtue;$('readerVirtue').textContent=story.virtue||'';
+ const source=$('storySource');source.hidden=!(last&&story.source);source.open=false;
+ if(story.source){$('sourceLink').href=story.source.url;$('sourceLink').textContent=story.source.label;$('sourceNote').textContent=story.source.note}
+ $('sceneText').parentElement.scrollTop=0;
  $('prev').disabled=page===0;$('nextLabel').textContent=last?'من البداية':'التالي';$('endActions').hidden=!last;
  Array.from($('progress').children).forEach((e,j)=>{e.classList.toggle('past',j<page);if(j===page)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current')});
  if(firstOpen)window.scrollTo(0,0);
@@ -65,9 +85,11 @@ document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaK
 let startX=null,startY=null;
 $('scene').addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX;startY=e.changedTouches[0].clientY},{passive:true});
 $('scene').addEventListener('touchend',e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;startX=null;startY=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();if(dx>0)next();else prev()}},{passive:false});
-const full=$('fullscreen');if(!document.documentElement.requestFullscreen)full.hidden=true;else{
- full.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(_){full.title='ملء الشاشة غير متاح في المتصفح الحالي'}});
- document.addEventListener('fullscreenchange',()=>{$('fullscreenLabel').textContent=document.fullscreenElement?'خروج':'ملء الشاشة'});
+const full=$('fullscreen'),readerFull=$('readerFullscreen');
+if(!document.documentElement.requestFullscreen){full.hidden=true;readerFull.hidden=true}else{
+ const toggleFullscreen=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(_){full.title='ملء الشاشة غير متاح في المتصفح الحالي';readerFull.title=full.title}};
+ full.addEventListener('click',toggleFullscreen);readerFull.addEventListener('click',toggleFullscreen);
+ document.addEventListener('fullscreenchange',()=>{const label=document.fullscreenElement?'خروج من ملء الشاشة':'ملء الشاشة';$('fullscreenLabel').textContent=document.fullscreenElement?'خروج':'ملء الشاشة';for(const b of [full,readerFull]){b.setAttribute('aria-label',label);b.title=label}});
 }
 route();
 })();

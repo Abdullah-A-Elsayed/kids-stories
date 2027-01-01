@@ -20,3 +20,9 @@ Live site: https://abdullah-a-elsayed.github.io/kids-stories/
 To add a story, create its thumbnail and scene WebPs and append its story object in `stories.js`. Do not embed images in JavaScript or reuse full contact sheets for cover images. Bump the asset-version query in `index.html` when releasing a new app/data/style version.
 
 Legacy sprite files are retained in the repository for cached versions of the old site and as source artwork, but are no longer referenced by the current application.
+
+## Categories and Islamic stories
+
+The Islamic collection is featured first. All stories have a category (`islamic`, `animals`, or `life`). Islamic entries additionally require a virtue and source object with a source label, URL to the verified hadith, and adaptation note. Retell the verified essential events in child-friendly language; do not present invented dialogue or explanatory scenes as hadith. Do not depict prophets, angels, or God. Source details appear on the final scene.
+
+Landscape phone reading uses a full-viewport picture-first layout: the artwork receives most of the width, remains uncropped, and the smaller narration column scrolls independently when necessary. Portrait reading remains stacked.
