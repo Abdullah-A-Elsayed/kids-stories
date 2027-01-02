@@ -35,7 +35,7 @@ jobs:
           assert sorted(p.name for p in clips)==[f'scene-{i:02d}.mp3' for i in range(1,13)], clips
           PY
       - name: Screen all twelve recordings via local ASR
-        run: python tools/repetition_pilot.py qa --input baseline-audio --output baseline-audit.json
+        run: python tools/repetition_asr_fixed.py --input baseline-audio --output baseline-audit.json
       - uses: actions/upload-artifact@v4
         with:
           name: baseline-audit
@@ -66,7 +66,7 @@ jobs:
           run-id: 53310380800
           github-token: ${{ github.token }}
       - name: Compare experimental render transcripts
-        run: python tools/repetition_pilot.py qa --input candidate-audio --output candidate-audit.json
+        run: python tools/repetition_asr_fixed.py --input candidate-audio --output candidate-audit.json
       - uses: actions/upload-artifact@v4
         with:
           name: candidate-audit
