@@ -1,0 +1,10 @@
+# Tested initially in the project-owned CPU runner; install torch CPU wheels first for CPU-only machines.
+silma-tts==1.0.5
+# Keep the released code on compatible package versions.
+numpy==1.26.4
+transformers==4.51.3
+huggingface-hub>=0.30.0,<1
+torch==2.6.0
+torchaudio==2.6.0
+torchvision==0.21.0
+torchcodec==0.2

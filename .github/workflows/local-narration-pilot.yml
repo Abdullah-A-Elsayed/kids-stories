@@ -1,0 +1,73 @@
+name: Local Arabic TTS pilot
+
+on:
+  push:
+    branches: [local-narration-pilot]
+    paths:
+      - 'tools/local_narration.py'
+      - 'tools/requirements-narration.txt'
+      - '.github/workflows/local-narration-pilot.yml'
+  workflow_dispatch:
+    inputs:
+      story:
+        description: 'Story id from stories.js'
+        default: 'mercy-to-animals'
+        type: string
+      scene:
+        description: 'Scene to audition (0 = all scenes, still drafts)'
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    # Free standard GitHub-hosted Ubuntu CPU runner for this public repository,
+    # no paid runners, no external speech service, no credentials.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      PYTHONUNBUFFERED: '1'
+      STORY_ID: ${{ inputs.story || 'mercy-to-animals' }}
+      SCENE: ${{ inputs.scene || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify ffmpeg and install CPU PyTorch and SILMA
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0 torchvision==0.21.0
+          python -m pip install -r tools/requirements-narration.txt
+      - name: Check timing builder
+        run: python -m unittest discover -s tools -p 'test_local_narration.py' -v
+      - name: Restore model weights only
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kids-stories-tts
+          key: silma-tts-v1-models
+      - name: Render local model (upstream demo voice for audition only)
+        shell: bash
+        run: |
+          if [[ "$SCENE" == "0" ]]; then
+            python tools/local_narration.py render "$STORY_ID" --demo-voice --device cpu --download-models
+            python tools/local_narration.py assemble "$STORY_ID"
+          else
+            python tools/local_narration.py render "$STORY_ID" --scene "$SCENE" --demo-voice --device cpu --download-models
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-arabic-narration-draft
+          path: |
+            .narration-work/**/*.mp3
+            .narration-work/**/*.json
+            .narration-work/**/*.m4a
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
