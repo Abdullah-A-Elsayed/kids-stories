@@ -51,3 +51,4 @@ For legacy Egyptian Arabic recordings only, the spoken script could differ from 
 - In GitHub Actions, open **Generate Arabic narration (local SILMA)**, choose the story ID, and set scene to **0** to render every scene in parallel. No paid TTS provider or personal credentials are needed. The run produces a draft artifact; it does not deploy.
 - For a local Linux CPU/GPU environment, use the checked-in Python tools and requirements.
 - To install a reviewed draft, use the explicit story-specific installer and update only that story's audio metadata. Keep the image-loading and audio playback behavior unchanged.
+- **Quality gate:** read [the narration repetition incident and release criteria](tools/NARRATION-QUALITY.md). The original full dog-story pilot has a reported speech repetition defect; the experimental coherent profile must pass per-scene screening and listening before broader release.
