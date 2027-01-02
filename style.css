@@ -41,7 +41,7 @@
 /* Short landscape screens: picture-first, full viewport; narration scrolls
    independently. Artwork is contained, not cropped. Safe areas respected. */
 @media(orientation:landscape) and (max-height:650px){
- .reading .shell{max-width:none;height:100svh;height:100dvh;min-height:0;overflow:hidden;padding:max(5px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
+ .reading .shell{max-width:none;height:100svh;height:100dvh;min-height:0;overflow:hidden;padding:calc(5px + env(safe-area-inset-top,0px)) calc(9px + env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) calc(9px + env(safe-area-inset-left,0px))}
  .reading .topbar{display:none}
  .reading main{height:100%;min-height:0}
  .reading .reader{height:100%;width:100%;max-width:none;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
@@ -58,4 +58,40 @@
  .reading .reader-controls .nav-btn{min-height:44px;padding:5px 12px}
  .reading .end-actions{display:none!important}
  .reading .tap-label{bottom:7px;left:7px;padding:5px 9px;font-size:11px}
+}
+
+/* Safe areas belong on the full page shell, not just the landscape reader.
+   Add the platform-reported cutout insets to the normal page padding. */
+.shell{
+ --shell-padding:clamp(12px,3vw,30px);
+ padding:calc(var(--shell-padding) + env(safe-area-inset-top,0px))
+         calc(var(--shell-padding) + env(safe-area-inset-right,0px))
+         calc(var(--shell-padding) + env(safe-area-inset-bottom,0px))
+         calc(var(--shell-padding) + env(safe-area-inset-left,0px));
+}
+.topbar{min-width:0}
+.topbar .brand{min-width:0;line-height:1.4}
+.topbar .plain-btn{flex-shrink:0;min-height:44px}
+/* Geometric chevrons are not Unicode bidi-mirrored. Physical directions:
+   Previous/back = right, next = left. */
+.chevron{display:inline-block;flex:0 0 9px;width:9px;height:9px;border-top:2px solid currentColor;border-right:2px solid currentColor;vertical-align:middle}
+.chevron-right{transform:rotate(45deg)}
+.chevron-left{transform:rotate(-135deg)}
+.back-link{display:inline-flex;align-items:center;gap:5px}
+.back-link .chevron{width:7px;height:7px;flex-basis:7px}
+/* Keep an exit button inside the reader even when the library header is hidden. */
+.focus-reading.reading .topbar,.fullscreen-active.reading .topbar{display:none}
+.focus-reading.reading .reader-fullscreen,.fullscreen-active.reading .reader-fullscreen{display:inline-flex;min-height:44px}
+.reader-fullscreen .fullscreen-icon{font-size:20px;line-height:1}
+@media(max-width:445px){
+ .focus-reading.reading .reader-top,.fullscreen-active.reading .reader-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 8px}
+ .focus-reading.reading .reader-top h1,.fullscreen-active.reading .reader-top h1{grid-column:1/-1;grid-row:2;order:0;min-width:0}
+ .focus-reading.reading .reader-top .back-link,.fullscreen-active.reading .reader-top .back-link{grid-column:1;grid-row:1;min-width:0}
+ .focus-reading.reading .reader-top .scene-count,.fullscreen-active.reading .reader-top .scene-count{grid-column:2;grid-row:1}
+ .focus-reading.reading .reader-fullscreen,.fullscreen-active.reading .reader-fullscreen{grid-column:3;grid-row:1;font-size:12px;padding:8px}
+}
+@media(orientation:landscape) and (max-height:650px){
+ .shell{--shell-padding:9px}
+ .reading .reader-fullscreen-label{display:none}
+ .reading .reader-fullscreen{min-height:44px}
 }

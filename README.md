@@ -26,3 +26,5 @@ Legacy sprite files are retained in the repository for cached versions of the ol
 The Islamic collection is featured first. All stories have a category (`islamic`, `animals`, or `life`). Islamic entries additionally require a virtue and source object with a source label, URL to the verified hadith, and adaptation note. Retell the verified essential events in child-friendly language; do not present invented dialogue or explanatory scenes as hadith. Do not depict prophets, angels, or God. Source details appear on the final scene.
 
 Landscape phone reading uses a full-viewport picture-first layout: the artwork receives most of the width, remains uncropped, and the smaller narration column scrolls independently when necessary. Portrait reading remains stacked.
+
+RTL navigation chevrons use physical CSS shapes instead of bidi-mirrored text characters. The shell respects all four device safe-area insets, including the iPhone Dynamic Island in either orientation. Native fullscreen is offered when available; otherwise the reader offers a clearly labelled distraction-free reading mode (it cannot hide the browser's own controls).

@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#fff9e8">
 <meta name="description" content="حواديت مصورة للأطفال باللغة العربية المصرية.">
 <title>حواديت قبل النوم</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script defer src="stories.js?v=4"></script>
-<script defer src="app.js?v=4"></script>
+<script defer src="app.js?v=5"></script>
 </head>
 <body>
 <div class="shell">
@@ -23,15 +23,15 @@
  <div id="storyGrid" class="story-sections" aria-label="القصص المصورة"></div>
 </section>
 <section id="reader" class="reader" hidden aria-label="قارئ الحدوتة">
- <div class="reader-top"><a href="#" class="back-link">‹ كل الحواديت</a><h1 id="storyName"></h1><span id="sceneCount" class="scene-count"></span><button id="readerFullscreen" class="plain-btn reader-fullscreen" type="button" aria-label="ملء الشاشة" title="ملء الشاشة">⛶</button></div>
+ <div class="reader-top"><a href="#" class="back-link"><span class="chevron chevron-right" aria-hidden="true"></span> كل الحواديت</a><h1 id="storyName"></h1><span id="sceneCount" class="scene-count"></span><button id="readerFullscreen" class="plain-btn reader-fullscreen" type="button" aria-label="ملء الشاشة" title="ملء الشاشة"><span class="fullscreen-icon" aria-hidden="true">⛶</span><span id="readerFullscreenLabel" class="reader-fullscreen-label">ملء الشاشة</span></button></div>
  <article class="book">
   <button id="scene" type="button" class="scene" aria-label="المشهد التالي"><span id="sceneMedia" class="scene-media" aria-hidden="true"></span><span id="sceneStatus" class="scene-status" hidden>جاري تحميل الرسمة…</span><span id="tapLabel" class="tap-label">اضغط على الرسمة</span></button>
   <div class="story-copy" aria-live="polite" aria-atomic="true"><p id="readerVirtue" class="reader-virtue" hidden></p><h2 id="sceneTitle"></h2><p id="sceneText"></p><details id="storySource" class="story-source" hidden><summary>مصدر الحدوتة</summary><a id="sourceLink" target="_blank" rel="noopener noreferrer"></a><p id="sourceNote"></p></details></div>
  </article>
  <nav class="reader-controls" aria-label="التنقل في الحدوتة">
-  <button id="prev" class="nav-btn secondary" type="button"><span aria-hidden="true">›</span> السابق</button>
+  <button id="prev" class="nav-btn secondary" type="button"><span class="chevron chevron-right" aria-hidden="true"></span> السابق</button>
   <div id="progress" class="progress" aria-label="تقدم القراءة"></div>
-  <button id="next" class="nav-btn primary" type="button"><span id="nextLabel">التالي</span> <span aria-hidden="true">‹</span></button>
+  <button id="next" class="nav-btn primary" type="button"><span id="nextLabel">التالي</span> <span class="chevron chevron-left" aria-hidden="true"></span></button>
  </nav>
  <div id="endActions" class="end-actions" hidden><button id="restart" class="plain-btn" type="button">إعادة الحدوتة</button><a href="#" class="plain-btn">اختيار حدوتة تانية</a></div>
 </section>

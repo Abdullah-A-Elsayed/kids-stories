@@ -20,7 +20,7 @@ function loadScene(frame){
 }
 function create(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el}
 function home(){
- active=null;document.body.classList.remove('reading');loadedScenePath=null;$('sceneMedia').replaceChildren();$('sceneStatus').hidden=true;
+ active=null;focusReading=false;document.body.classList.remove('reading');updateFullscreenButtons();loadedScenePath=null;$('sceneMedia').replaceChildren();$('sceneStatus').hidden=true;
  if(!cardsReady){renderCards();cardsReady=true}
  $('library').hidden=false;$('reader').hidden=true;document.title='حواديت قبل النوم';
 }
@@ -52,7 +52,7 @@ function renderCards(){
 }
 function show(story,i){
  const firstOpen=active!==story;active=story;page=Math.max(0,Math.min(story.scenes.length-1,i));
- $('library').hidden=true;$('reader').hidden=false;document.body.classList.add('reading');
+ $('library').hidden=true;$('reader').hidden=false;document.body.classList.add('reading');updateFullscreenButtons();
  if(firstOpen){
   $('progress').replaceChildren();
   story.scenes.forEach((s,index)=>{const b=create('button','step');b.type='button';b.setAttribute('aria-label','المشهد '+ar(index+1)+': '+s.title);b.addEventListener('click',()=>go(index));$('progress').append(b)});
@@ -85,11 +85,42 @@ document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaK
 let startX=null,startY=null;
 $('scene').addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX;startY=e.changedTouches[0].clientY},{passive:true});
 $('scene').addEventListener('touchend',e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;startX=null;startY=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();if(dx>0)next();else prev()}},{passive:false});
-const full=$('fullscreen'),readerFull=$('readerFullscreen');
-if(!document.documentElement.requestFullscreen){full.hidden=true;readerFull.hidden=true}else{
- const toggleFullscreen=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(_){full.title='ملء الشاشة غير متاح في المتصفح الحالي';readerFull.title=full.title}};
- full.addEventListener('click',toggleFullscreen);readerFull.addEventListener('click',toggleFullscreen);
- document.addEventListener('fullscreenchange',()=>{const label=document.fullscreenElement?'خروج من ملء الشاشة':'ملء الشاشة';$('fullscreenLabel').textContent=document.fullscreenElement?'خروج':'ملء الشاشة';for(const b of [full,readerFull]){b.setAttribute('aria-label',label);b.title=label}});
+// Safari on iPhone can expose some fullscreen properties without supporting
+// fullscreen for the whole page. Use a clearly labelled distraction-free
+// reading mode when native fullscreen is unavailable or a request is denied.
+const full=$('fullscreen'),readerFull=$('readerFullscreen'),root=document.documentElement;
+let focusReading=false,nativeDenied=false;
+const nativeElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const supportsNative=()=>!nativeDenied&&(
+ (document.fullscreenEnabled===true&&typeof root.requestFullscreen==='function')||
+ (document.webkitFullscreenEnabled===true&&typeof root.webkitRequestFullscreen==='function')
+);
+function updateFullscreenButtons(){
+ const native=!!nativeElement(),readingFocus=focusReading&&!!active;
+ const label=native?'خروج من ملء الشاشة':readingFocus?'إنهاء وضع القراءة':supportsNative()?'ملء الشاشة':'وضع القراءة';
+ const shortLabel=native?'خروج':readingFocus?'إنهاء القراءة':label;
+ document.body.classList.toggle('focus-reading',readingFocus);
+ document.body.classList.toggle('fullscreen-active',native);
+ full.hidden=!active&&!native&&!supportsNative();
+ readerFull.hidden=!active;
+ $('fullscreenLabel').textContent=shortLabel;$('readerFullscreenLabel').textContent=shortLabel;
+ for(const b of [full,readerFull]){b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(native||readingFocus));b.title=label}
 }
+async function toggleFullscreen(){
+ if(nativeElement()){
+  try{const exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)await exit.call(document)}catch(_){}
+ }else if(focusReading){
+  focusReading=false;
+ }else if(supportsNative()){
+  try{
+   const request=document.fullscreenEnabled===true&&typeof root.requestFullscreen==='function'?root.requestFullscreen:root.webkitRequestFullscreen;
+   await request.call(root);
+  }catch(_){nativeDenied=true;focusReading=!!active}
+ }else if(active){focusReading=true}
+ updateFullscreenButtons();
+}
+full.addEventListener('click',toggleFullscreen);readerFull.addEventListener('click',toggleFullscreen);
+document.addEventListener('fullscreenchange',updateFullscreenButtons);
+document.addEventListener('webkitfullscreenchange',updateFullscreenButtons);
 route();
 })();
