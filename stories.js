@@ -75,7 +75,7 @@ window.STORIES=[
     ],
     "thumbnail": "assets/thumbs/mercy-to-animals.webp",
     "narration": {
-      "src": "assets/audio/mercy-to-animals.m4a",
+      "src": "assets/audio/mercy-to-animals-v2.m4a",
       "starts": [
         0,
         19.8,
