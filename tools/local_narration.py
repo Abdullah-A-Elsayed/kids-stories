@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import importlib.metadata
 import json
@@ -60,6 +61,51 @@ def script_for(story: dict, scene: int) -> str:
     if re.search(r"[A-Za-z]", text):
         raise ValueError(f"Scene {scene}: unexpected Latin letters.")
     return text
+
+
+def coherent_chunks(text: str, max_chars: int = 240) -> list[str]:
+    """Pack whole sentences, never split a word or mid-clause merely by codepoint count."""
+    text = " ".join(text.split())
+    if not text:
+        raise ValueError("Empty narration text")
+    if len(text) <= max_chars:
+        return [text]
+    sentences = re.split(r"(?<=[.!؟!?])\s+", text)
+    if any(len(sentence) > max_chars for sentence in sentences):
+        raise ValueError("A complete sentence exceeds the coherent inference limit; review its punctuation/text rather than clip words.")
+    chunks = []
+    current = ""
+    for sentence in sentences:
+        candidate = " ".join(filter(None, (current, sentence)))
+        if current and len(candidate) > max_chars:
+            chunks.append(current)
+            current = sentence
+        else:
+            current = candidate
+    if current:
+        chunks.append(current)
+    assert " ".join(chunks) == text and all(len(x) <= max_chars for x in chunks)
+    return chunks
+
+
+@contextmanager
+def chunk_policy_context(policy: str):
+    if policy == "upstream":
+        yield
+        return
+    if policy != "coherent-v2":
+        raise ValueError("Unknown chunk policy")
+    # Tested against the pinned SILMA 1.0.5 API. Override its internal chunker only
+    # inside one inference call in this process; restore it even on error.
+    if importlib.metadata.version("silma-tts") != "1.0.5":
+        raise ValueError("Revalidate coherent chunk policy before changing model package")
+    from silma_tts.infer import utils_infer
+    original = utils_infer.chunk_text
+    utils_infer.chunk_text = lambda text, max_chars=120: coherent_chunks(text, 240)
+    try:
+        yield
+    finally:
+        utils_infer.chunk_text = original
 
 
 def ffmpeg(*args: str) -> None:
@@ -135,6 +181,8 @@ def profile(args: argparse.Namespace) -> tuple[Path, str, dict]:
             "reference_sha256": sha(ref), "reference_text_sha256": digest(ref_text),
             "demo_voice": args.demo_voice, "speed": args.speed, "steps": args.steps,
             "device": args.device, "seed": args.seed}
+    if getattr(args, "chunk_policy", "upstream") != "upstream":
+        meta["chunk_policy"] = args.chunk_policy
     return ref, ref_text, meta
 
 
@@ -152,6 +200,9 @@ def render(args: argparse.Namespace) -> None:
         raise ValueError("Use speed 0.5–1.2 and 16–64 inference steps.")
     wanted = [args.scene] if args.scene else list(range(1, count + 1))
     scripts = {i: script_for(story, i) for i in wanted}
+    policy = getattr(args, "chunk_policy", "upstream")
+    if policy == "coherent-v2":
+        for script in scripts.values(): coherent_chunks(script)
     folder = args.work_dir.resolve() / args.story
     folder.mkdir(parents=True, exist_ok=True)
     prepare_models(args.cache_dir.resolve(), args.download_models)
@@ -178,10 +229,11 @@ def render(args: argparse.Namespace) -> None:
             raw = Path(temp) / "raw.wav"
             clean = Path(temp) / "clean.wav"
             compressed = Path(temp) / "preview.mp3"
-            model.infer(ref_file=str(ref), ref_text=ref_text, gen_text=script,
-                        file_wave=str(raw), seed=(args.seed + i) % (2**32),
-                        speed=args.speed, nfe_step=args.steps, normalize_numbers=False,
-                        force_tashkeel=False, remove_silence=False)
+            with chunk_policy_context(policy):
+                model.infer(ref_file=str(ref), ref_text=ref_text, gen_text=script,
+                            file_wave=str(raw), seed=(args.seed + i) % (2**32),
+                            speed=args.speed, nfe_step=args.steps, normalize_numbers=False,
+                            force_tashkeel=False, remove_silence=False)
             ffmpeg("-i", raw, "-ac", "1", "-ar", str(SAMPLE_RATE),
                    "-af", "loudnorm=I=-20:TP=-2:LRA=11", "-ar", str(SAMPLE_RATE),
                    "-c:a", "pcm_s16le", clean)
@@ -266,6 +318,7 @@ def main() -> int:
     r.add_argument("--steps", type=int, default=32)
     r.add_argument("--seed", type=int, default=42007)
     r.add_argument("--force", action="store_true")
+    r.add_argument("--chunk-policy", choices=("upstream", "coherent-v2"), default="upstream", help="Experimental coherent whole-sentence grouping; review audio before accepting.")
     a = sub.add_parser("assemble", help="Build a compressed draft and actual slide cues from existing clips.")
     a.add_argument("story")
     a.add_argument("--gap", type=float, default=0.65)

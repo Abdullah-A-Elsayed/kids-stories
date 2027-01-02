@@ -19,6 +19,21 @@ class NarrationTests(unittest.TestCase):
         self.assertIn("تَتَخَيَّلُ", n.script_for(s, 1))
         self.assertIn("صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ", n.script_for(s, 1))
 
+    def test_coherent_policy_preserves_text(self):
+        story = n.story_from_file("mercy-to-animals")
+        for i in range(1, 13):
+            script = n.script_for(story, i)
+            chunks = n.coherent_chunks(script)
+            self.assertEqual(" ".join(chunks), " ".join(script.split()))
+            self.assertTrue(all(len(c) <= 240 for c in chunks))
+            if i < 12:
+                self.assertEqual(len(chunks), 1)
+            else:
+                self.assertEqual(len(chunks), 2)
+                self.assertTrue(chunks[0].endswith("."))
+        with self.assertRaises(ValueError):
+            n.coherent_chunks("كَلِمَةٌ " * 60)
+
     def test_assemble_cues_and_stale_detection(self):
         story = {"id": "fixture", "scenes": [{"text": "قِصَّةٌ."}, {"text": "نِهَايَةٌ."}]}
         with tempfile.TemporaryDirectory() as tmp:
