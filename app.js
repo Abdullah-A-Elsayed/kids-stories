@@ -94,6 +94,32 @@ $('scene').addEventListener('touchend',e=>{if(startX===null)return;const dx=e.ch
 // Optional one-file narration. Start times follow the actual recorded scenes.
 const narrationAudio=$('narrationAudio'),narrationToggle=$('narrationToggle');
 let narrationStory=null,narrationStarting=false,narrationEnded=false,pendingSeek=null,narrationEpoch=0,narrationError=false;
+// Hold a real Screen Wake Lock only while the visible story is being narrated.
+// Browsers/OS may deny or revoke the lock; audio still works normally.
+let screenWakeLock=null,wakeLockPending=false,pageSuspended=false;
+function wantsWakeLock(){
+ return !pageSuspended&&document.visibilityState!=='hidden'&&!!active&&narrationStory===active&&!narrationEnded&&!narrationError&&(narrationStarting||!narrationAudio.paused);
+}
+function releaseScreenWakeLock(){
+ const lock=screenWakeLock;screenWakeLock=null;
+ if(lock&&!lock.released)lock.release().catch(()=>{});
+}
+async function syncScreenWakeLock(){
+ if(!wantsWakeLock()){releaseScreenWakeLock();return}
+ if(typeof navigator==='undefined'||!navigator.wakeLock||wakeLockPending||screenWakeLock)return;
+ wakeLockPending=true;
+ try{
+  const lock=await navigator.wakeLock.request('screen');
+  if(!wantsWakeLock()){if(!lock.released)await lock.release();return}
+  screenWakeLock=lock;
+  lock.addEventListener('release',()=>{if(screenWakeLock===lock)screenWakeLock=null});
+ }catch(_){/* Unsupported, denied, low battery, or backgrounded. */}
+ finally{wakeLockPending=false}
+}
+document.addEventListener('visibilitychange',syncScreenWakeLock);
+window.addEventListener('pagehide',()=>{pageSuspended=true;releaseScreenWakeLock()});
+window.addEventListener('pageshow',()=>{pageSuspended=false;syncScreenWakeLock()});
+
 function narrationAvailable(story){
  const n=story&&story.narration;
  return !!(n&&typeof n.src==='string'&&Array.isArray(n.starts)&&n.starts.length===story.scenes.length&&n.starts[0]===0&&n.starts.every((t,i)=>Number.isFinite(t)&&t>=0&&(!i||t>n.starts[i-1])));
@@ -104,6 +130,7 @@ function updateNarrationButton(){
  $('narrationLabel').textContent=playing?'وقّف الحكي':finished?'احكي من البداية':'احكي لي الحدوتة';
  narrationToggle.setAttribute('aria-pressed',String(playing));
  $('sceneTextContent').setAttribute('aria-live',playing?'off':'polite');
+ syncScreenWakeLock();
 }
 function resetNarration(){
  narrationEpoch++;narrationStarting=false;narrationEnded=false;pendingSeek=null;narrationError=false;preloadedScene=null;

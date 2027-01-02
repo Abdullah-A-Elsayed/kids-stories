@@ -32,3 +32,5 @@ RTL navigation chevrons use physical CSS shapes instead of bidi-mirrored text ch
 ## Optional narrated stories
 
 A story may declare `narration: {src, starts, duration}`: one mono AAC (.m4a) audio file and one increasing start timestamp per scene (first = 0). The source is set only on a user-initiated play action. The audio clock is the source of truth for auto-advance; manual navigation seeks to the matching cue and preserves the paused/playing state. The next scene is prefetched only near its cue while audio is playing. Returning to the library or switching stories stops audio and releases the source. No change to non-narrated stories or ordinary thumbnail-only loading.
+
+The reader requests the Screen Wake Lock API while narration is running (including buffering after a deliberate play action). It releases the lock on pause, finish, error, leaving the story, or hiding the page; it reacquires when playback resumes or the page becomes visible. Unsupported browsers and OS power-saving denials fall back to ordinary playback.
