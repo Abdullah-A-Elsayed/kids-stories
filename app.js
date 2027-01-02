@@ -55,6 +55,7 @@ function show(story,i,fromAudio=false){
  const firstOpen=active!==story,oldPage=page;
  if(firstOpen)resetNarration();
  active=story;page=Math.max(0,Math.min(story.scenes.length-1,i));
+ $('reader').classList.toggle('fusha-story',story.register==='fusha');
  $('narrationControls').hidden=!narrationAvailable(story);
  if(!fromAudio&&!firstOpen&&oldPage!==page&&narrationStory===story)seekNarration(page);
  if(firstOpen||oldPage!==page)updateNarrationButton();

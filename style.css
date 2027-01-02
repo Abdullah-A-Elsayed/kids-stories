@@ -107,3 +107,15 @@
  .reading .narration-controls{justify-content:flex-start;position:sticky;top:0;z-index:2;background:var(--surface);padding-bottom:6px;margin-bottom:4px}
  .reading .narration-toggle{font-size:13px;min-height:44px;padding:6px 10px}
 }
+
+/* Fully vocalized formal Arabic needs generous line height for clear tashkeel.
+   Use locally available Arabic fonts, with no external font download. */
+.reader.fusha-story .scene-text-content{
+ font-family:"Noto Naskh Arabic","Geeza Pro",Tahoma,Arial,sans-serif;
+}
+.reader.fusha-story .scene-text-content h2{line-height:1.55}
+.reader.fusha-story #sceneText{line-height:2}
+@media(orientation:landscape) and (max-height:650px){
+ .reading .reader.fusha-story #sceneText{line-height:1.9}
+ .reading .reader.fusha-story .scene-text-content h2{line-height:1.5}
+}

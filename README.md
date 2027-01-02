@@ -38,3 +38,7 @@ The reader requests the Screen Wake Lock API while narration is running (includi
 ## Narration pronunciation
 
 The spoken script can differ from the displayed orthography only to guide natural Egyptian pronunciation, such as بِير / مَيَّه, including explicit vowels on ambiguous words and the full spoken salutation صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ. Keep a vocalized source script in `narration-scripts/` and use it to render each scene, without adding unsupported events or dialogue to the original hadith. The corrected recording has a versioned filename to bypass stale audio caches; retain the older recording for previously cached story metadata.
+
+## Formal Arabic narration pilot
+
+`mercy-to-animals` now uses fully vocalized, age-appropriate Modern Standard Arabic (`register: "fusha"`) for both the on-screen copy and narration. Preserve the original hadith's core events and identify the final scene as a contemporary application. Render at a gentle child-friendly pace, observe correct connected-speech endings and pauses, and reuse the same standalone spoken salutation in both occurrences. The vocalized script is maintained as `narration-scripts/mercy-to-animals-fusha.txt`. Retain earlier versioned audio files for cached old story metadata; do not load them on the new version.
