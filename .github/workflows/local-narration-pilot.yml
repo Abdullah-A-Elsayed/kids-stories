@@ -26,13 +26,13 @@ jobs:
     # Free standard GitHub-hosted Ubuntu CPU runner for this public repository,
     # no paid runners, no external speech service, no credentials.
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     env:
       OMP_NUM_THREADS: '4'
       MKL_NUM_THREADS: '4'
       PYTHONUNBUFFERED: '1'
       STORY_ID: ${{ inputs.story || 'mercy-to-animals' }}
-      SCENE: ${{ inputs.scene || '1' }}
+      SCENE: ${{ inputs.scene || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
