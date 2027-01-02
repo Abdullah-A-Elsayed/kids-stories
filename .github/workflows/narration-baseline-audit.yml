@@ -20,7 +20,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-          python -m pip install faster-whisper==1.1.1
+          python -m pip install faster-whisper==1.1.1 requests "huggingface-hub>=0.23,<1"
       - uses: actions/download-artifact@v4
         with:
           pattern: scene-*
@@ -40,4 +40,35 @@ jobs:
         with:
           name: baseline-audit
           path: baseline-audit.json
+          retention-days: 3
+
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install local ASR
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install faster-whisper==1.1.1 requests "huggingface-hub>=0.23,<1"
+      - name: Wait for experimental renders
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run watch 53310380800 --repo "${{ github.repository }}" --interval 10 || true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: variant-*
+          path: candidate-audio
+          run-id: 53310380800
+          github-token: ${{ github.token }}
+      - name: Compare experimental render transcripts
+        run: python tools/repetition_pilot.py qa --input candidate-audio --output candidate-audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-audit
+          path: candidate-audit.json
           retention-days: 3
