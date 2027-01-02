@@ -95,3 +95,15 @@
  .reading .reader-fullscreen-label{display:none}
  .reading .reader-fullscreen{min-height:44px}
 }
+
+/* Narration is optional and does not consume any of the artwork column. */
+.narration-controls{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.narration-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #bad0b9;border-radius:12px;background:#e6efdf;color:var(--deep);padding:8px 14px;min-height:44px;font-size:15px;font-weight:bold;line-height:1.2}
+.narration-toggle[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.narration-icon{font-size:16px;line-height:1;min-width:15px;text-align:center;direction:ltr}
+.narration-status{color:var(--brown);font-size:12px;line-height:1.5}
+.narration-status:empty{display:none}
+@media(orientation:landscape) and (max-height:650px){
+ .reading .narration-controls{justify-content:flex-start;position:sticky;top:0;z-index:2;background:var(--surface);padding-bottom:6px;margin-bottom:4px}
+ .reading .narration-toggle{font-size:13px;min-height:44px;padding:6px 10px}
+}

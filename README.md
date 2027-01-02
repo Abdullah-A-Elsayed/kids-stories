@@ -28,3 +28,7 @@ The Islamic collection is featured first. All stories have a category (`islamic`
 Landscape phone reading uses a full-viewport picture-first layout: the artwork receives most of the width, remains uncropped, and the smaller narration column scrolls independently when necessary. Portrait reading remains stacked.
 
 RTL navigation chevrons use physical CSS shapes instead of bidi-mirrored text characters. The shell respects all four device safe-area insets, including the iPhone Dynamic Island in either orientation. Native fullscreen is offered when available; otherwise the reader offers a clearly labelled distraction-free reading mode (it cannot hide the browser's own controls).
+
+## Optional narrated stories
+
+A story may declare `narration: {src, starts, duration}`: one mono AAC (.m4a) audio file and one increasing start timestamp per scene (first = 0). The source is set only on a user-initiated play action. The audio clock is the source of truth for auto-advance; manual navigation seeks to the matching cue and preserves the paused/playing state. The next scene is prefetched only near its cue while audio is playing. Returning to the library or switching stories stops audio and releases the source. No change to non-narrated stories or ordinary thumbnail-only loading.

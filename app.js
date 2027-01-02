@@ -3,24 +3,25 @@
 const $=id=>document.getElementById(id);
 const stories=window.STORIES||[];
 const ar=n=>Number(n).toLocaleString('ar-EG');
-let active=null,page=0,cardsReady=false,loadedScenePath=null;
-// The only full-resolution image assigned a URL is the current scene.
+let active=null,page=0,cardsReady=false,loadedScenePath=null,preloadedScene=null;
+// Manual reading loads only the current scene. Narration may preload the next scene shortly before its cue.
 function loadScene(frame){
  const media=$('sceneMedia'),status=$('sceneStatus');
  if(loadedScenePath===frame.image)return;
  loadedScenePath=frame.image;
- const img=create('img','scene-image');img.alt='';img.decoding='async';img.loading='eager';
+ const cached=preloadedScene&&preloadedScene.path===frame.image?preloadedScene.img:null;preloadedScene=null;
+ const img=cached||create('img','scene-image');img.className='scene-image';img.alt='';img.decoding='async';img.loading='eager';
  img.setAttribute('fetchpriority','high');
  status.hidden=false;status.textContent='جاري تحميل الرسمة…';
  const current=()=>media.firstChild===img;
  img.addEventListener('load',()=>{if(current()){img.classList.add('ready');status.hidden=true}});
  img.addEventListener('error',()=>{if(current()){status.hidden=false;status.textContent='تعذر تحميل الرسمة. اضغط هنا لإعادة المحاولة.';loadedScenePath=null}});
- media.replaceChildren(img);img.src=frame.image;
+ media.replaceChildren(img);if(!cached)img.src=frame.image;
  if(img.complete&&img.naturalWidth&&current()){img.classList.add('ready');status.hidden=true}
 }
 function create(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el}
 function home(){
- active=null;focusReading=false;document.body.classList.remove('reading');updateFullscreenButtons();loadedScenePath=null;$('sceneMedia').replaceChildren();$('sceneStatus').hidden=true;
+ resetNarration();active=null;focusReading=false;document.body.classList.remove('reading');updateFullscreenButtons();loadedScenePath=null;$('sceneMedia').replaceChildren();$('sceneStatus').hidden=true;
  if(!cardsReady){renderCards();cardsReady=true}
  $('library').hidden=false;$('reader').hidden=true;document.title='حواديت قبل النوم';
 }
@@ -50,8 +51,13 @@ function renderCards(){
   section.append(heading,grid);root.append(section);
  }
 }
-function show(story,i){
- const firstOpen=active!==story;active=story;page=Math.max(0,Math.min(story.scenes.length-1,i));
+function show(story,i,fromAudio=false){
+ const firstOpen=active!==story,oldPage=page;
+ if(firstOpen)resetNarration();
+ active=story;page=Math.max(0,Math.min(story.scenes.length-1,i));
+ $('narrationControls').hidden=!narrationAvailable(story);
+ if(!fromAudio&&!firstOpen&&oldPage!==page&&narrationStory===story)seekNarration(page);
+ if(firstOpen||oldPage!==page)updateNarrationButton();
  $('library').hidden=true;$('reader').hidden=false;document.body.classList.add('reading');updateFullscreenButtons();
  if(firstOpen){
   $('progress').replaceChildren();
@@ -66,7 +72,7 @@ function show(story,i){
  $('readerVirtue').hidden=!story.virtue;$('readerVirtue').textContent=story.virtue||'';
  const source=$('storySource');source.hidden=!(last&&story.source);source.open=false;
  if(story.source){$('sourceLink').href=story.source.url;$('sourceLink').textContent=story.source.label;$('sourceNote').textContent=story.source.note}
- $('sceneText').parentElement.scrollTop=0;
+ $('sceneText').closest('.story-copy').scrollTop=0;
  $('prev').disabled=page===0;$('nextLabel').textContent=last?'من البداية':'التالي';$('endActions').hidden=!last;
  Array.from($('progress').children).forEach((e,j)=>{e.classList.toggle('past',j<page);if(j===page)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current')});
  if(firstOpen)window.scrollTo(0,0);
@@ -74,9 +80,9 @@ function show(story,i){
 function route(){
  const hash=location.hash.slice(1);const [id,n]=hash.split('/');const story=stories.find(s=>s.id===id);
  if(!story){home();return;}
- const p=Number.parseInt(n,10);show(story,Number.isFinite(p)?p-1:0);
+ const p=Number.parseInt(n,10),target=Math.max(0,Math.min(story.scenes.length-1,Number.isFinite(p)?p-1:0));if(active!==story||page!==target)show(story,target);
 }
-function go(i){if(!active)return;const target=Math.max(0,Math.min(active.scenes.length-1,i));if(page!==target)location.hash=active.id+'/'+(target+1)}
+function go(i){if(!active)return;const target=Math.max(0,Math.min(active.scenes.length-1,i));if(page!==target){location.hash=active.id+'/'+(target+1);show(active,target)}}
 function next(){if(active)go(page===active.scenes.length-1?0:page+1)}
 function prev(){if(active)go(page-1)}
 $('next').addEventListener('click',next);$('prev').addEventListener('click',prev);$('scene').addEventListener('click',()=>{if(active&&loadedScenePath===null){loadScene(active.scenes[page]);return}next()});$('restart').addEventListener('click',()=>go(0));
@@ -85,6 +91,77 @@ document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaK
 let startX=null,startY=null;
 $('scene').addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX;startY=e.changedTouches[0].clientY},{passive:true});
 $('scene').addEventListener('touchend',e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;startX=null;startY=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();if(dx>0)next();else prev()}},{passive:false});
+// Optional one-file narration. Start times follow the actual recorded scenes.
+const narrationAudio=$('narrationAudio'),narrationToggle=$('narrationToggle');
+let narrationStory=null,narrationStarting=false,narrationEnded=false,pendingSeek=null,narrationEpoch=0,narrationError=false;
+function narrationAvailable(story){
+ const n=story&&story.narration;
+ return !!(n&&typeof n.src==='string'&&Array.isArray(n.starts)&&n.starts.length===story.scenes.length&&n.starts[0]===0&&n.starts.every((t,i)=>Number.isFinite(t)&&t>=0&&(!i||t>n.starts[i-1])));
+}
+function updateNarrationButton(){
+ const playing=narrationStory===active&&(!narrationAudio.paused||narrationStarting),finished=narrationStory===active&&narrationEnded;
+ $('narrationIcon').textContent=playing?'Ⅱ':'▶';
+ $('narrationLabel').textContent=playing?'وقّف الحكي':finished?'احكي من البداية':'احكي لي الحدوتة';
+ narrationToggle.setAttribute('aria-pressed',String(playing));
+ $('sceneTextContent').setAttribute('aria-live',playing?'off':'polite');
+}
+function resetNarration(){
+ narrationEpoch++;narrationStarting=false;narrationEnded=false;pendingSeek=null;narrationError=false;preloadedScene=null;
+ if(narrationStory){narrationStory=null;narrationAudio.pause();narrationAudio.removeAttribute('src');narrationAudio.load()}
+ $('narrationStatus').textContent='';updateNarrationButton();
+}
+function seekNarration(index){
+ if(!narrationStory)return;
+ narrationEnded=false;
+ if(preloadedScene&&preloadedScene.path!==narrationStory.scenes[index].image)preloadedScene=null;
+ const t=narrationStory.narration.starts[index];pendingSeek=t;
+ try{narrationAudio.currentTime=t;if(narrationAudio.readyState>=1)pendingSeek=null}catch(_){}
+ updateNarrationButton();
+}
+function syncNarration(){
+ if(!active||narrationStory!==active||pendingSeek!==null||narrationAudio.paused||narrationAudio.seeking)return;
+ const t=narrationAudio.currentTime,starts=active.narration.starts;let target=0;
+ while(target+1<starts.length&&t>=starts[target+1])target++;
+ if(target!==page){
+  // Autoplay should not add a browser-history entry for each scene.
+  history.replaceState(null,'','#'+active.id+'/'+(target+1));show(active,target,true);
+ }
+ if(target+1<starts.length&&starts[target+1]-t<=3.5){
+  const path=active.scenes[target+1].image;
+  if(!preloadedScene||preloadedScene.path!==path){
+   const img=create('img','scene-image');img.alt='';img.decoding='async';img.loading='eager';
+   preloadedScene={path,img};
+   img.addEventListener('error',()=>{if(preloadedScene&&preloadedScene.img===img)preloadedScene=null});
+   img.src=path;
+  }
+ }
+}
+async function toggleNarration(){
+ if(!narrationAvailable(active))return;
+ if(narrationStory===active&&(!narrationAudio.paused||narrationStarting)){
+  narrationStarting=false;narrationEpoch++;narrationAudio.pause();$('narrationStatus').textContent='';updateNarrationButton();return;
+ }
+ if(narrationStory!==active||narrationError){
+  resetNarration();narrationStory=active;
+  // No src, fetch or preload until this explicit click.
+  narrationAudio.src=active.narration.src;
+  seekNarration(page);
+ }else if(narrationEnded){
+  history.replaceState(null,'','#'+active.id+'/1');show(active,0,true);seekNarration(0);
+ }
+ const epoch=++narrationEpoch;narrationStarting=true;$('narrationStatus').textContent='جاري تحميل الحكي…';updateNarrationButton();
+ try{await narrationAudio.play();if(epoch!==narrationEpoch)return;narrationStarting=false;$('narrationStatus').textContent='';updateNarrationButton();syncNarration()}
+ catch(_){if(epoch!==narrationEpoch)return;narrationStarting=false;narrationError=true;$('narrationStatus').textContent='تعذّر تشغيل الصوت. جرّب تاني.';updateNarrationButton()}
+}
+narrationToggle.addEventListener('click',toggleNarration);
+narrationAudio.addEventListener('loadedmetadata',()=>{if(narrationStory&&pendingSeek!==null){const t=pendingSeek;try{narrationAudio.currentTime=t;pendingSeek=null}catch(_){}}});
+narrationAudio.addEventListener('timeupdate',syncNarration);
+narrationAudio.addEventListener('seeked',syncNarration);
+narrationAudio.addEventListener('playing',()=>{if(narrationStory){$('narrationStatus').textContent='';updateNarrationButton()}});
+narrationAudio.addEventListener('pause',()=>{if(narrationStory){preloadedScene=null;updateNarrationButton()}});
+narrationAudio.addEventListener('waiting',()=>{if(narrationStory&&!narrationAudio.paused)$('narrationStatus').textContent='جاري تحميل الحكي…'});
+narrationAudio.addEventListener('ended',()=>{if(narrationStory===active&&active){narrationStarting=false;narrationEnded=true;preloadedScene=null;$('narrationStatus').textContent='';updateNarrationButton()}});
+narrationAudio.addEventListener('error',()=>{if(narrationStory){narrationStarting=false;narrationError=true;$('narrationStatus').textContent='تعذّر تشغيل الصوت. جرّب تاني.';updateNarrationButton()}});
 // Safari on iPhone can expose some fullscreen properties without supporting
 // fullscreen for the whole page. Use a clearly labelled distraction-free
 // reading mode when native fullscreen is unavailable or a request is denied.

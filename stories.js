@@ -1,4 +1,4 @@
-/* Story metadata, one lightweight thumbnail and one separate WebP per scene. Islamic stories include a virtue and a verified source. */
+/* Story metadata, independent WebP scenes, verified Islamic sources, optional narration cues. */
 window.STORIES=[
   {
     "id": "mercy-to-animals",
@@ -73,7 +73,25 @@ window.STORIES=[
         "image": "assets/scenes/mercy-to-animals-12.webp"
       }
     ],
-    "thumbnail": "assets/thumbs/mercy-to-animals.webp"
+    "thumbnail": "assets/thumbs/mercy-to-animals.webp",
+    "narration": {
+      "src": "assets/audio/mercy-to-animals.m4a",
+      "starts": [
+        0,
+        19.8,
+        34.8,
+        50.7,
+        67.1,
+        82.1,
+        97.5,
+        115.4,
+        131.3,
+        147.7,
+        165.1,
+        184.9
+      ],
+      "duration": 206.7
+    }
   },
   {
     "id": "jar-of-gold",
