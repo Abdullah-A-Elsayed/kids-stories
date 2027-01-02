@@ -75,22 +75,22 @@ window.STORIES=[
     ],
     "thumbnail": "assets/thumbs/mercy-to-animals.webp",
     "narration": {
-      "src": "assets/audio/mercy-to-animals-fusha-v1.m4a",
+      "src": "assets/audio/mercy-to-animals-local-d42e7703b94f.m4a",
       "starts": [
-        0,
-        22.094,
-        35.894,
-        50.394,
-        64.494,
-        77.994,
-        95.694,
-        112.494,
-        129.994,
-        144.094,
-        160.794,
-        181.685
+        0.0,
+        19.665,
+        34.001,
+        51.817,
+        68.633,
+        83.364,
+        102.875,
+        120.317,
+        138.576,
+        154.641,
+        171.732,
+        191.457
       ],
-      "duration": 205.885
+      "duration": 217.584
     },
     "register": "fusha"
   },
