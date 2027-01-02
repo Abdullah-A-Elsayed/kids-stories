@@ -14,25 +14,72 @@ on:
         default: 'mercy-to-animals'
         type: string
       scene:
-        description: 'Scene to audition (0 = all scenes, still drafts)'
-        default: '1'
+        description: 'Scene to audition (0 = all scenes in parallel)'
+        default: '0'
         type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: arabic-narration-pilot-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  render:
-    # Free standard GitHub-hosted Ubuntu CPU runner for this public repository,
-    # no paid runners, no external speech service, no credentials.
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    outputs:
+      scenes: ${{ steps.plan.outputs.scenes }}
+      story: ${{ steps.plan.outputs.story }}
+      full: ${{ steps.plan.outputs.full }}
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stop obsolete sequential dog-story run
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel 53297610221 --repo "${{ github.repository }}" || true
+      - name: Plan all requested scenes
+        id: plan
+        env:
+          STORY_ID: ${{ inputs.story || 'mercy-to-animals' }}
+          SCENE: ${{ inputs.scene || '0' }}
+        run: |
+          python - <<'PY'
+          import os,sys,json,re
+          sys.path.insert(0,'tools')
+          from local_narration import story_from_file, script_for
+          story_id=os.environ['STORY_ID']
+          assert re.fullmatch(r'[a-z0-9-]+',story_id)
+          story=story_from_file(story_id)
+          count=len(story['scenes'])
+          scene=int(os.environ['SCENE'])
+          assert 0<=scene<=count
+          scenes=[scene] if scene else list(range(1,count+1))
+          for i in scenes: script_for(story,i)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print('scenes='+json.dumps(scenes),file=f)
+              print('story='+story_id,file=f)
+              print('full='+('true' if scene==0 else 'false'),file=f)
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        scene: ${{ fromJSON(needs.plan.outputs.scenes) }}
     env:
       OMP_NUM_THREADS: '4'
       MKL_NUM_THREADS: '4'
       PYTHONUNBUFFERED: '1'
-      STORY_ID: ${{ inputs.story || 'mercy-to-animals' }}
-      SCENE: ${{ inputs.scene || '0' }}
+      STORY_ID: ${{ needs.plan.outputs.story }}
+      SCENE: ${{ matrix.scene }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -45,27 +92,47 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0 torchvision==0.21.0
           python -m pip install -r tools/requirements-narration.txt
-      - name: Check timing builder
-        run: python -m unittest discover -s tools -p 'test_local_narration.py' -v
-      - name: Restore model weights only
+      - name: Restore model weights
         uses: actions/cache@v4
         with:
           path: ~/.cache/kids-stories-tts
           key: silma-tts-v1-models
-      - name: Render local model (upstream demo voice for audition only)
-        shell: bash
+      - name: Render one scene using local inference
+        run: python tools/local_narration.py render "$STORY_ID" --scene "$SCENE" --demo-voice --device cpu --download-models
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scene-${{ matrix.scene }}
+          path: .narration-work/
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+  assemble:
+    needs: [plan, render]
+    if: needs.plan.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    env:
+      STORY_ID: ${{ needs.plan.outputs.story }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify ffmpeg and timing builder
         run: |
-          if [[ "$SCENE" == "0" ]]; then
-            python tools/local_narration.py render "$STORY_ID" --demo-voice --device cpu --download-models
-            python tools/local_narration.py assemble "$STORY_ID"
-          else
-            python tools/local_narration.py render "$STORY_ID" --scene "$SCENE" --demo-voice --device cpu --download-models
-          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m unittest discover -s tools -p 'test_local_narration.py' -v
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scene-*
+          path: .narration-work/
+          merge-multiple: true
+      - name: Assemble all audio and real scene timing
+        run: python tools/local_narration.py assemble "$STORY_ID"
       - uses: actions/upload-artifact@v4
         with:
           name: local-arabic-narration-draft
           path: |
-            .narration-work/**/*.mp3
             .narration-work/**/*.json
             .narration-work/**/*.m4a
           include-hidden-files: true
