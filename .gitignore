@@ -1,0 +1,5 @@
+# Private local narration drafts and installed dependencies
+.narration-work/
+.narration-venv/
+__pycache__/
+*.pyc

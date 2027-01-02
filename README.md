@@ -1,6 +1,6 @@
 # حواديت قبل النوم | Kids Stories
 
-A simple Arabic picture-story library for children, designed as a static website for GitHub Pages. Each story has illustrated pages and Egyptian Arabic narration.
+A simple Arabic picture-story library for children, designed as a static website for GitHub Pages. Each story has illustrated pages and Arabic narration, with Modern Standard Arabic (فُصْحَى) the standard for new and revised stories.
 
 The app uses plain HTML, CSS and JavaScript. No backend or account is required.
 
@@ -37,8 +37,17 @@ The reader requests the Screen Wake Lock API while narration is running (includi
 
 ## Narration pronunciation
 
-The spoken script can differ from the displayed orthography only to guide natural Egyptian pronunciation, such as بِير / مَيَّه, including explicit vowels on ambiguous words and the full spoken salutation صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ. Keep a vocalized source script in `narration-scripts/` and use it to render each scene, without adding unsupported events or dialogue to the original hadith. The corrected recording has a versioned filename to bypass stale audio caches; retain the older recording for previously cached story metadata.
+For legacy Egyptian Arabic recordings only, the spoken script could differ from displayed orthography. New and revised stories use fully vocalized, natural Modern Standard Arabic with the same reviewed on-screen and spoken text. Review grammar, pauses, the complete salutation صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ, and source accuracy; never add unsupported events or dialogue to an original hadith. Keep versioned audio files to bypass stale caches and retain old recordings for cached story metadata.
 
 ## Formal Arabic narration pilot
 
 `mercy-to-animals` now uses fully vocalized, age-appropriate Modern Standard Arabic (`register: "fusha"`) for both the on-screen copy and narration. Preserve the original hadith's core events and identify the final scene as a contemporary application. Render at a gentle child-friendly pace, observe correct connected-speech endings and pauses, and reuse the same standalone spoken salutation in both occurrences. The vocalized script is maintained as `narration-scripts/mercy-to-animals-fusha.txt`. Retain earlier versioned audio files for cached old story metadata; do not load them on the new version.
+
+## How to generate narration (for the next agent)
+
+**Use the project-owned SILMA TTS v1 pipeline, not a paid or hosted speech-generation API.** The first formal-Arabic dog-story audition was approved by the owner. The pipeline holds voice settings fixed, renders scenes independently, validates text/audio hashes and actual timing, and assembles one lightweight mono AAC file. A full story still needs listening review.
+
+- Read [AGENTS.md](AGENTS.md) for the project rules and [tools/LOCAL-NARRATION.md](tools/LOCAL-NARRATION.md) for the exact workflow, voice and release steps.
+- In GitHub Actions, open **Generate Arabic narration (local SILMA)**, choose the story ID, and set scene to **0** to render every scene in parallel. No paid TTS provider or personal credentials are needed. The run produces a draft artifact; it does not deploy.
+- For a local Linux CPU/GPU environment, use the checked-in Python tools and requirements.
+- To install a reviewed draft, use the explicit story-specific installer and update only that story's audio metadata. Keep the image-loading and audio playback behavior unchanged.
