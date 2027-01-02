@@ -1,0 +1,90 @@
+name: SILMA repetition investigation (draft)
+on:
+  push:
+    branches: [narration-repetition-pilot]
+    paths:
+      - 'tools/repetition_pilot.py'
+      - '.github/workflows/narration-repetition-pilot.yml'
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        scene: [8, 11]
+        variant: [faster, single-pass, single-pass-faster]
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      PYTHONUNBUFFERED: '1'
+      SCENE: ${{ matrix.scene }}
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Set up tested CPU inference stack
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0 torchvision==0.21.0
+          python -m pip install -r tools/requirements-narration.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/kids-stories-tts
+          key: silma-tts-v1-models
+      - name: Render controlled variant
+        run: python tools/repetition_pilot.py render --scene "$SCENE" --variant "$VARIANT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: variant-${{ matrix.scene }}-${{ matrix.variant }}
+          path: |
+            repetition-out/**/*.mp3
+            repetition-out/**/*.json
+          retention-days: 3
+          if-no-files-found: error
+  qa:
+    needs: compare
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install local open speech recognition
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install faster-whisper==1.1.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: scene-8
+          path: qa-in/baseline-8
+          run-id: 53298192669
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: scene-11
+          path: qa-in/baseline-11
+          run-id: 53298192669
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: variant-*
+          path: qa-in/candidates
+      - name: Transcribe and compare baseline and all available variants
+        run: python tools/repetition_pilot.py qa --input qa-in --output qa-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repetition-qa-report
+          path: qa-report.json
+          retention-days: 3
