@@ -1,0 +1,43 @@
+name: Audit all published dog narration scenes (draft)
+on:
+  push:
+    branches: [narration-repetition-pilot]
+    paths:
+      - '.github/workflows/narration-baseline-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install local open speech recognition
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install faster-whisper==1.1.1
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scene-*
+          path: baseline-audio
+          run-id: 53298192669
+          github-token: ${{ github.token }}
+      - name: Verify all twelve exact published source clips exist
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          clips=list(Path('baseline-audio').rglob('scene-*.mp3'))
+          assert sorted(p.name for p in clips)==[f'scene-{i:02d}.mp3' for i in range(1,13)], clips
+          PY
+      - name: Screen all twelve recordings via local ASR
+        run: python tools/repetition_pilot.py qa --input baseline-audio --output baseline-audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline-audit
+          path: baseline-audit.json
+          retention-days: 3
